@@ -1,11 +1,11 @@
 <h1 align="center">Infralib Releases</h1>
 
 <p align="center">
-  <strong>Versioned, released snapshots of the Entigo Infralib Terraform / OpenTofu modules and Helm charts.</strong>
+  <strong>Retired. Entigo Infralib releases are published as OCI packages.</strong>
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/entigolabs/entigo-infralib-release" alt="License"></a>
+  <a href="LICENSE.txt"><img src="https://img.shields.io/github/license/entigolabs/entigo-infralib-release" alt="License"></a>
   <a href="https://www.entigo.com/infralib"><img src="https://img.shields.io/badge/website-entigo.com%2Finfralib-blue" alt="Website"></a>
 </p>
 
@@ -17,33 +17,35 @@
 
 ---
 
-> **This repository is generated.** It holds published releases only — no tests, no development history. **Please do not open pull requests here.** Module development happens in [entigo-infralib](https://github.com/entigolabs/entigo-infralib); to provision a platform, use the [agent](https://github.com/entigolabs/entigo-infralib-agent).
+> **This repository is retired and archived.** It received its last release with `v1.26.18`; nothing newer will be published here. The existing tags stay readable, so configurations that reference them keep working, but they get no updates. Releases of [entigo-infralib](https://github.com/entigolabs/entigo-infralib) are published as OCI packages; switch to them as shown below.
 
-## Using a release
+## Moving to the OCI packages
 
-Reference a release by tag from Terraform / OpenTofu or ArgoCD, or consume it as an OCI source.
+Every release is published to two registries with the same content and digests. Both can be read without logging in:
+
+- `public.ecr.aws/entigolabs/entigo-infralib-release`
+- `ghcr.io/entigolabs/entigo-infralib-release`
+
+The versions are the [releases of entigo-infralib](https://github.com/entigolabs/entigo-infralib/releases). An OCI tag is the version without the leading `v` (`1.26.20` for release `v1.26.20`).
 
 **Agent configuration**
 
+Replace the git URL in `sources` with one of the registries. The agent follows the latest release as before.
+
 ```yaml
-# OCI repository for AWS
 sources:
+  # was: https://github.com/entigolabs/entigo-infralib-release
   - url: oci://public.ecr.aws/entigolabs/entigo-infralib-release
-
-# OCI repository for Google Cloud
-sources:
-  - url: oci://ghcr.io/entigolabs/entigo-infralib-release
-
-# GIT repository for any
-sources:
-  - url: https://github.com/entigolabs/entigo-infralib-release
 ```
 
-**Terraform / OpenTofu**
+**OpenTofu** (1.10 or newer)
+
+A module is at `<registry>/<type>/<module>`:
 
 ```hcl
 module "main" {
-  source                 = "git::https://github.com/entigolabs/entigo-infralib-release.git//modules/aws/vpc?ref=v1.0.14"
+  # was: git::https://github.com/entigolabs/entigo-infralib-release.git//modules/aws/vpc?ref=v1.26.18
+  source                 = "oci://public.ecr.aws/entigolabs/entigo-infralib-release/aws/vpc?tag=1.26.20"
   prefix                 = "dev-net-main"
   elasticache_subnets    = []
   intra_subnets          = []
@@ -52,7 +54,11 @@ module "main" {
 }
 ```
 
+Terraform cannot install modules from an OCI registry. With Terraform, reference the release tag of the development repository instead: `git::https://github.com/entigolabs/entigo-infralib.git//modules/aws/vpc?ref=v1.26.20`.
+
 **ArgoCD Application**
+
+A chart is at `<registry>/k8s/<chart>`. ArgoCD takes the registry path without `oci://` and the chart name in `chart` instead of a `path`:
 
 ```yaml
 apiVersion: argoproj.io/v1alpha1
@@ -65,9 +71,10 @@ spec:
     namespace: 'external-dns-dev'
   project: default
   sources:
-    - repoURL: 'https://github.com/entigolabs/entigo-infralib-release.git'
-      targetRevision: 'v1.0.14'
-      path: "modules/k8s/external-dns"
+    # was: repoURL https://github.com/entigolabs/entigo-infralib-release.git, path modules/k8s/external-dns
+    - repoURL: 'public.ecr.aws/entigolabs/entigo-infralib-release/k8s'
+      chart: 'external-dns'
+      targetRevision: '1.26.20'
       helm:
         ignoreMissingValueFiles: true
         valueFiles:
@@ -86,4 +93,4 @@ spec:
 
 ## License
 
-Licensed under [AGPL-3.0](LICENSE). For commercial licensing, contact [entigo.com](https://www.entigo.com).
+Licensed under [AGPL-3.0](LICENSE.txt). For commercial licensing, contact [entigo.com](https://www.entigo.com).
